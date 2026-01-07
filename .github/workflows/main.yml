@@ -1,26 +1,26 @@
 name: Construir APK Android
 on:
-  workflow_dispatch: # Esto permite activar la construcción con un botón manual
+  workflow_dispatch: # Botón manual
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout del código
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4  # <-- ACTUALIZADO A V4
 
       - name: Configurar Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5 # <-- ACTUALIZADO A V5
         with:
           python-version: '3.11'
 
-      - name: Configurar Java (Necesario para Android)
-        uses: actions/setup-java@v3
+      - name: Configurar Java
+        uses: actions/setup-java@v4 # <-- ACTUALIZADO A V4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Configurar Flutter (El motor gráfico)
+      - name: Configurar Flutter
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.19.0'
@@ -32,11 +32,10 @@ jobs:
 
       - name: Construir la APK
         run: |
-          # El comando mágico que crea la app
           flet build apk --verbose
 
       - name: Subir el APK resultante
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4 # <-- LA CORRECCIÓN CRUCIAL (V4)
         with:
           name: MiAppAndroid
           path: build/apk/app-release.apk
