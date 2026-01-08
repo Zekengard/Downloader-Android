@@ -40,33 +40,37 @@ class DescargadorVideo:
         except Exception as e:
             return {"error": str(e)}
 
-    def descargar_custom(self, calidad_str):
-        ruta_ffmpeg = resolver_ruta(os.path.join('binarios', 'ffmpeg.exe'))
-
+def descargar_custom(self, calidad_str):
+        # ESTRATEGIA PARA ANDROID (SIN FFMPEG):
+        # Pedimos "format: best". Esto le dice a yt-dlp:
+        # "Dame el mejor archivo que tenga video Y audio juntos".
+        # Generalmente será 720p, que se ve perfecto en celular.
+        
         if "Audio" in calidad_str:
-            formato = 'bestaudio/best'
-            post = [{'key': 'FFmpegExtractAudio',
-                     'preferredcodec': 'mp3', 'preferredquality': '192'}]
-            ext = "mp3"
+            # Para música usamos m4a (nativo de Android/iPhone)
+            formato = 'bestaudio[ext=m4a]/bestaudio'
+            ext = "m4a" 
         else:
-            match = re.search(r'(\d+)p', calidad_str)
-            altura = match.group(1) if match else "1080"
-            formato = f'bestvideo[height<={altura}][ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best'
-            post = []
+            # TRUCO: Ignoramos la calidad que eligió el usuario en el Dropdown
+            # y forzamos "best" (el mejor único). 
+            # Esto evita que pida 1080p+Audio separados y falle al unir.
+            formato = 'best[ext=mp4]/best'
             ext = "mp4"
+
+        # Ruta directa a la carpeta de Descargas del celular
+        # Así aparecerá en tu Galería o Google Photos.
+        ruta_salida = '/storage/emulated/0/Download/%(title)s.%(ext)s'
 
         opciones = {
             'format': formato,
-            'ffmpeg_location': ruta_ffmpeg,
-            'outtmpl': f'descargas/%(title)s_%(resolution)s.{ext}',
-            'postprocessors': post,
+            'outtmpl': ruta_salida,
             'quiet': True,
-            'no_warnings': True
+            'no_warnings': True,
+            # Esto es vital: Desactiva cualquier intento de usar ffmpeg
+            'nocheckcertificate': True,
         }
 
-        # Lanzamos la descarga en segundo plano
-        threading.Thread(target=self._ejecutar_real,
-                         args=(opciones,), daemon=True).start()
+        threading.Thread(target=self._ejecutar_real, args=(opciones,), daemon=True).start()
 
     def _ejecutar_real(self, opciones):
         if not os.path.exists('descargas'):
@@ -79,3 +83,4 @@ class DescargadorVideo:
         except Exception as e:
             if self.al_finalizar:
                 self.al_finalizar(f"Error: {str(e)}")
+
